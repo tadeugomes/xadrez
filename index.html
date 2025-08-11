@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Jogo de Xadrez Infantil</title>
+  <style>
+    /* Base reset */
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      background-color: #f7f7f7;
+      padding: 20px;
+    }
+    /* Container for board and scoreboards */
+    .game-container {
+      display: flex;
+      flex-direction: row;
+      align-items: flex-start;
+    }
+    .scoreboard {
+      width: 180px;
+      padding: 10px;
+      margin: 0 20px;
+      background-color: #fff;
+      border: 2px solid #ddd;
+      border-radius: 8px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    .scoreboard h2 {
+      font-size: 18px;
+      text-align: center;
+      margin-bottom: 6px;
+    }
+    .scoreboard .score-value {
+      font-size: 24px;
+      font-weight: bold;
+      text-align: center;
+      margin-bottom: 10px;
+    }
+    .captured-pieces {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 4px;
+      min-height: 40px;
+    }
+    #board {
+      display: grid;
+      grid-template-columns: repeat(8, 70px);
+      grid-template-rows: repeat(8, 70px);
+      border: 4px solid #333;
+      box-shadow: 0 4px 6px rgba(0,0,0,0.2);
+    }
+    .square {
+      width: 70px;
+      height: 70px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 36px;
+      cursor: pointer;
+      user-select: none;
+      border: 1px solid #333;
+    }
+    .light-square {
+      background-color: #f0d9b5;
+    }
+    .dark-square {
+      background-color: #b58863;
+    }
+    .highlight {
+      background-color: #a8e4ff !important;
+    }
+    .selected {
+      outline: 3px solid #0078d4;
+    }
+    .turn-indicator {
+      margin-top: 10px;
+      text-align: center;
+      font-size: 20px;
+      font-weight: bold;
+    }
+    .instruction {
+      margin-top: 6px;
+      text-align: center;
+      font-size: 16px;
+      color: #333;
+      max-width: 100%;
+    }
+
+    /* Branding */
+    .brand {
+      font-size: 32px;
+      font-weight: bold;
+      text-align: center;
+      margin-bottom: 20px;
+      color: #0078d4;
+    }
+
+    .footer-brand {
+      font-size: 28px;
+      font-weight: bold;
+      color: #0078d4;
+      margin-top: 12px;
+      text-align: center;
+    }
+    .footer-text {
+      font-size: 14px;
+      color: #666;
+      margin-bottom: 12px;
+      text-align: center;
+    }
+
+    /* Styles for piece values legend */
+    .piece-values-list {
+      list-style: none;
+      padding-left: 0;
+      font-size: 16px;
+      margin-top: 10px;
+    }
+    .piece-values-list li {
+      display: flex;
+      justify-content: space-between;
+      padding: 2px 0;
+      border-bottom: 1px solid #eee;
+    }
+
+    /* Restart button styling */
+    .restart-button {
+      margin-top: 10px;
+      padding: 8px 12px;
+      font-size: 16px;
+      background-color: #0078d4;
+      color: #ffffff;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    .restart-button:hover {
+      background-color: #005fa3;
+    }
+
+    /* Responsive layout for small screens */
+    @media (max-width: 600px) {
+      .game-container {
+        flex-direction: column;
+        align-items: center;
+      }
+      .scoreboard {
+        width: 100%;
+        margin: 10px 0;
+      }
+      #board {
+        grid-template-columns: repeat(8, 40px);
+        grid-template-rows: repeat(8, 40px);
+      }
+      .square {
+        width: 40px;
+        height: 40px;
+        font-size: 24px;
+      }
+      .piece-values-list {
+        font-size: 14px;
+      }
+      .restart-button {
+        font-size: 14px;
+        padding: 6px 10px;
+      }
+      .turn-indicator {
+        font-size: 18px;
+      }
+      .instruction {
+        font-size: 14px;
+      }
+      .brand {
+        font-size: 24px;
+      }
+      .footer-brand {
+        font-size: 22px;
+      }
+      .footer-text {
+        font-size: 12px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="game-container">
+    <!-- Scoreboard for black pieces (at top of board) -->
+    <div class="scoreboard" id="blackScoreboard">
+      <h2>Pontuação Pretas</h2>
+      <div class="score-value" id="blackScore">0</div>
+      <div class="captured-pieces" id="blackCaptured"></div>
+    </div>
+
+    <!-- Chessboard -->
+    <div>
+      <div id="board"></div>
+      <div class="turn-indicator" id="turnIndicator">Vez das Brancas</div>
+      <div class="instruction">Clique em uma peça para ver as direções de movimentação possíveis. Depois clique em um quadrado destacado para mover.</div>
+      <!-- Brand and footnote placed after instructions -->
+      <div class="footer-brand">Xadrez do Edu</div>
+      <div class="footer-text">Este jogo é para fins educacionais. Desenvolvido como exemplo de estudo.</div>
+      <!-- Restart button shown when the game ends -->
+      <button id="restartButton" class="restart-button" style="display:none;">Reiniciar Jogo</button>
+    </div>
+
+    <!-- Scoreboard for white pieces -->
+    <div class="scoreboard" id="whiteScoreboard">
+      <h2>Pontuação Brancas</h2>
+      <div class="score-value" id="whiteScore">0</div>
+      <div class="captured-pieces" id="whiteCaptured"></div>
+    </div>
+
+    <!-- Piece values legend -->
+    <div class="scoreboard" id="valuesBoard">
+      <h2>Valores das Peças</h2>
+      <ul class="piece-values-list">
+        <li><span>♙/♟</span> <span>1</span></li>
+        <li><span>♘/♞</span> <span>3</span></li>
+        <li><span>♗/♝</span> <span>3</span></li>
+        <li><span>♖/♜</span> <span>5</span></li>
+        <li><span>♕/♛</span> <span>9</span></li>
+        <li><span>♔/♚</span> <span>∞</span></li>
+      </ul>
+    </div>
+  </div>
+
+
+  <script>
+    // Representations for pieces using Unicode characters
+    const PIECE_UNICODE = {
+      'p': '♟', 'r': '♜', 'n': '♞', 'b': '♝', 'q': '♛', 'k': '♚',
+      'P': '♙', 'R': '♖', 'N': '♘', 'B': '♗', 'Q': '♕', 'K': '♔'
+    };
+    // Piece values used for scoring (both uppercase and lowercase share value)
+    const PIECE_VALUES = {
+      'p': 1, 'r': 5, 'n': 3, 'b': 3, 'q': 9, 'k': 0,
+      'P': 1, 'R': 5, 'N': 3, 'B': 3, 'Q': 9, 'K': 0
+    };
+
+    // Game state variables
+    let boardState = [];
+    let currentPlayer = 'white'; // 'white' or 'black'
+    let selectedSquare = null;    // { row: x, col: y }
+    let possibleMoves = [];       // list of { row, col }
+    let whiteCaptured = [];       // list of captured pieces by white
+    let blackCaptured = [];       // list of captured pieces by black
+    let whiteScore = 0;
+    let blackScore = 0;
+    let gameOver = false;         // flag to stop play after checkmate
+
+    const boardEl = document.getElementById('board');
+    const turnIndicatorEl = document.getElementById('turnIndicator');
+    const whiteScoreEl = document.getElementById('whiteScore');
+    const blackScoreEl = document.getElementById('blackScore');
+    const whiteCapturedEl = document.getElementById('whiteCaptured');
+    const blackCapturedEl = document.getElementById('blackCaptured');
+    const restartButton = document.getElementById('restartButton');
+
+    // Attach handler to restart button to reset the game
+    if (restartButton) {
+      restartButton.addEventListener('click', function() {
+        initBoard();
+      });
+    }
+
+    // Initialize the chessboard with standard starting positions
+    function initBoard() {
+      boardState = [
+        ['r','n','b','q','k','b','n','r'],
+        ['p','p','p','p','p','p','p','p'],
+        ['','','','','','','',''],
+        ['','','','','','','',''],
+        ['','','','','','','',''],
+        ['','','','','','','',''],
+        ['P','P','P','P','P','P','P','P'],
+        ['R','N','B','Q','K','B','N','R']
+      ];
+      currentPlayer = 'white';
+      selectedSquare = null;
+      possibleMoves = [];
+      whiteCaptured = [];
+      blackCaptured = [];
+      whiteScore = 0;
+      blackScore = 0;
+      gameOver = false;
+      // Hide the restart button when starting a new game
+      if (restartButton) restartButton.style.display = 'none';
+      updateScores();
+      renderBoard();
+      updateTurnIndicator();
+    }
+
+    // Update scoreboard display with current scores and captured pieces
+    function updateScores() {
+      whiteScoreEl.textContent = whiteScore;
+      blackScoreEl.textContent = blackScore;
+      // Render captured pieces lists
+      whiteCapturedEl.innerHTML = '';
+      blackCapturedEl.innerHTML = '';
+      whiteCaptured.forEach(pc => {
+        const span = document.createElement('span');
+        span.textContent = PIECE_UNICODE[pc];
+        whiteCapturedEl.appendChild(span);
+      });
+      blackCaptured.forEach(pc => {
+        const span = document.createElement('span');
+        span.textContent = PIECE_UNICODE[pc];
+        blackCapturedEl.appendChild(span);
+      });
+    }
+
+    // Render the board and attach click handlers to each square
+    function renderBoard() {
+      boardEl.innerHTML = '';
+      for (let row = 0; row < 8; row++) {
+        for (let col = 0; col < 8; col++) {
+          const square = document.createElement('div');
+          square.classList.add('square');
+          // Determine square colour
+          if ((row + col) % 2 === 0) {
+            square.classList.add('light-square');
+          } else {
+            square.classList.add('dark-square');
+          }
+          square.dataset.row = row;
+          square.dataset.col = col;
+          const piece = boardState[row][col];
+          if (piece) {
+            square.textContent = PIECE_UNICODE[piece];
+            // Colour pieces: white pieces in dark grey, black pieces in black
+            if (piece === piece.toUpperCase()) {
+              square.style.color = '#ffffff';
+              // For better visibility on light squares we set text-shadow
+              square.style.textShadow = '0 0 3px #333';
+            } else {
+              square.style.color = '#000000';
+            }
+          }
+          square.addEventListener('click', onSquareClick);
+          boardEl.appendChild(square);
+        }
+      }
+      highlightPossibleMoves();
+    }
+
+    // Utility to check if a piece belongs to the current player
+    function isCurrentPlayerPiece(piece) {
+      if (!piece) return false;
+      return (currentPlayer === 'white' && piece === piece.toUpperCase()) ||
+             (currentPlayer === 'black' && piece === piece.toLowerCase());
+    }
+
+    // Utility to check if two pieces are the same colour
+    function isSameColour(piece1, piece2) {
+      if (!piece1 || !piece2) return false;
+      return (piece1 === piece1.toUpperCase() && piece2 === piece2.toUpperCase()) ||
+             (piece1 === piece1.toLowerCase() && piece2 === piece2.toLowerCase());
+    }
+
+    // Main click handler for squares
+    function onSquareClick(event) {
+      // Ignore clicks if game is over
+      if (gameOver) return;
+      const row = parseInt(event.currentTarget.dataset.row);
+      const col = parseInt(event.currentTarget.dataset.col);
+      const clickedPiece = boardState[row][col];
+      // If no piece is selected yet
+      if (!selectedSquare) {
+        // If clicked square has current player's piece -> select it
+        if (isCurrentPlayerPiece(clickedPiece)) {
+          selectedSquare = { row, col };
+          computePossibleMoves(row, col);
+        }
+      } else {
+        // If the clicked square is the selected square -> unselect
+        if (selectedSquare.row === row && selectedSquare.col === col) {
+          clearSelection();
+        } else {
+          // If clicked square is within possible moves
+          const move = possibleMoves.find(m => m.row === row && m.col === col);
+          if (move) {
+            makeMove(selectedSquare.row, selectedSquare.col, row, col);
+            selectedSquare = null;
+            possibleMoves = [];
+          } else {
+            // Try to select a different piece if it belongs to current player
+            if (isCurrentPlayerPiece(clickedPiece)) {
+              selectedSquare = { row, col };
+              computePossibleMoves(row, col);
+            } else {
+              clearSelection();
+            }
+          }
+        }
+      }
+      renderBoard();
+    }
+
+    // Clear selection and highlights
+    function clearSelection() {
+      selectedSquare = null;
+      possibleMoves = [];
+    }
+
+    // Highlight squares in possibleMoves list and the selected square
+    function highlightPossibleMoves() {
+      const squares = boardEl.querySelectorAll('.square');
+      squares.forEach(sq => {
+        const r = parseInt(sq.dataset.row);
+        const c = parseInt(sq.dataset.col);
+        sq.classList.remove('highlight');
+        sq.classList.remove('selected');
+        // highlight selected
+        if (selectedSquare && selectedSquare.row === r && selectedSquare.col === c) {
+          sq.classList.add('selected');
+        }
+        // highlight possible moves
+        if (possibleMoves.some(m => m.row === r && m.col === c)) {
+          sq.classList.add('highlight');
+        }
+      });
+    }
+
+    // Compute possible moves for piece at (row,col)
+    function computePossibleMoves(row, col) {
+      possibleMoves = [];
+      const piece = boardState[row][col];
+      if (!piece) return;
+      // Determine colour of piece
+      const isWhite = piece === piece.toUpperCase();
+      const directions = {
+        knight: [[2,1],[2,-1],[-2,1],[-2,-1],[1,2],[1,-2],[-1,2],[-1,-2]],
+        bishop: [[1,1],[1,-1],[-1,1],[-1,-1]],
+        rook: [[1,0],[-1,0],[0,1],[0,-1]],
+        queen: [[1,1],[1,-1],[-1,1],[-1,-1],[1,0],[-1,0],[0,1],[0,-1]],
+        king: [[1,1],[1,-1],[-1,1],[-1,-1],[1,0],[-1,0],[0,1],[0,-1]]
+      };
+      // Helper to add moves for sliding pieces (bishop, rook, queen)
+      function addSlidingMoves(dirList) {
+        dirList.forEach(dir => {
+          let r = row + dir[0];
+          let c = col + dir[1];
+          while (r >= 0 && r < 8 && c >= 0 && c < 8) {
+            const occupant = boardState[r][c];
+            if (!occupant) {
+              possibleMoves.push({ row: r, col: c });
+            } else {
+              // If opposite colour, can capture then stop
+              if (!isSameColour(piece, occupant)) {
+                possibleMoves.push({ row: r, col: c });
+              }
+              break;
+            }
+            r += dir[0];
+            c += dir[1];
+          }
+        });
+      }
+      // For each piece type, compute moves
+      switch (piece.toLowerCase()) {
+        case 'p': {
+          // Pawn moves
+          const direction = isWhite ? -1 : 1;
+          const startRow = isWhite ? 6 : 1;
+          const nextRow = row + direction;
+          if (nextRow >= 0 && nextRow < 8) {
+            // Move forward if empty
+            if (!boardState[nextRow][col]) {
+              possibleMoves.push({ row: nextRow, col: col });
+              // Move two squares from starting position
+              const nextRow2 = row + 2 * direction;
+              if (row === startRow && !boardState[nextRow2][col]) {
+                possibleMoves.push({ row: nextRow2, col: col });
+              }
+            }
+            // Captures diagonally
+            [col - 1, col + 1].forEach(newCol => {
+              if (newCol >= 0 && newCol < 8) {
+                const occupant = boardState[nextRow][newCol];
+                if (occupant && !isSameColour(piece, occupant)) {
+                  possibleMoves.push({ row: nextRow, col: newCol });
+                }
+              }
+            });
+          }
+          break;
+        }
+        case 'n': {
+          // Knight moves
+          directions.knight.forEach(dir => {
+            const r = row + dir[0];
+            const c = col + dir[1];
+            if (r >= 0 && r < 8 && c >= 0 && c < 8) {
+              const occupant = boardState[r][c];
+              if (!occupant || !isSameColour(piece, occupant)) {
+                possibleMoves.push({ row: r, col: c });
+              }
+            }
+          });
+          break;
+        }
+        case 'b': {
+          addSlidingMoves(directions.bishop);
+          break;
+        }
+        case 'r': {
+          addSlidingMoves(directions.rook);
+          break;
+        }
+        case 'q': {
+          addSlidingMoves(directions.queen);
+          break;
+        }
+        case 'k': {
+          directions.king.forEach(dir => {
+            const r = row + dir[0];
+            const c = col + dir[1];
+            if (r >= 0 && r < 8 && c >= 0 && c < 8) {
+              const occupant = boardState[r][c];
+              if (!occupant || !isSameColour(piece, occupant)) {
+                possibleMoves.push({ row: r, col: c });
+              }
+            }
+          });
+          break;
+        }
+      }
+    }
+
+    // Execute a move from (fromRow,fromCol) to (toRow,toCol)
+    function makeMove(fromRow, fromCol, toRow, toCol) {
+      const movingPiece = boardState[fromRow][fromCol];
+      const targetPiece = boardState[toRow][toCol];
+      // If capture, update captured pieces and scores
+      if (targetPiece) {
+        // Check if the captured piece is a king -> checkmate
+        if (targetPiece.toLowerCase() === 'k') {
+          // Update board: remove the king and move the piece
+          boardState[toRow][toCol] = movingPiece;
+          boardState[fromRow][fromCol] = '';
+          // Update captured list (king capture does not contribute to score)
+          if (currentPlayer === 'white') {
+            whiteCaptured.push(targetPiece);
+          } else {
+            blackCaptured.push(targetPiece);
+          }
+          updateScores();
+          // Declare winner and end game
+          const winner = currentPlayer === 'white' ? 'Brancas' : 'Pretas';
+          // Compose final score message
+          const finalMessage = 'Xeque-mate! ' + winner + ' venceram! Pontuação final – Brancas: ' + whiteScore + ', Pretas: ' + blackScore + '.';
+          turnIndicatorEl.textContent = finalMessage;
+          gameOver = true;
+          // Show restart button
+          if (restartButton) restartButton.style.display = 'block';
+          return;
+        }
+        // Otherwise regular capture
+        if (currentPlayer === 'white') {
+          whiteCaptured.push(targetPiece);
+          whiteScore += PIECE_VALUES[targetPiece];
+        } else {
+          blackCaptured.push(targetPiece);
+          blackScore += PIECE_VALUES[targetPiece];
+        }
+      }
+      // Move piece normally
+      boardState[toRow][toCol] = movingPiece;
+      boardState[fromRow][fromCol] = '';
+      // Switch turn
+      currentPlayer = currentPlayer === 'white' ? 'black' : 'white';
+      updateScores();
+      updateTurnIndicator();
+    }
+
+    function updateTurnIndicator() {
+      if (currentPlayer === 'white') {
+        turnIndicatorEl.textContent = 'Vez das Brancas';
+      } else {
+        turnIndicatorEl.textContent = 'Vez das Pretas';
+      }
+    }
+
+    // Initialize game on load
+    initBoard();
+  </script>
+</body>
+</html>
